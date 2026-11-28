@@ -1,0 +1,351 @@
+{
+  "info": {
+    "name": "EMS - Assignment 2",
+    "description": "Energy Management System - User & Device microservices behind the Traefik reverse proxy.\nRun the requests in order: ids are saved automatically in collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/api"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "deviceId",
+      "value": ""
+    },
+    {
+      "key": "day",
+      "value": "2026-11-20"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Login",
+      "item": [
+        {
+          "name": "Login as default admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login"
+          }
+        },
+        {
+          "name": "ERROR - wrong password (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong\"\n}"
+            },
+            "url": "{{baseUrl}}/users/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Users",
+      "item": [
+        {
+          "name": "Create user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userId', pm.response.json());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ana\",\n  \"password\": \"secret123\",\n  \"name\": \"Ana Pop\",\n  \"email\": \"ana@mail.com\",\n  \"address\": \"Cluj-Napoca\",\n  \"role\": \"CLIENT\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Get all users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "Get user by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('password is not returned', () => pm.expect(pm.response.json()).to.not.have.property('password'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Update user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ana\",\n  \"name\": \"Ana Maria Pop\",\n  \"email\": \"ana@mail.com\",\n  \"address\": \"Cluj-Napoca\",\n  \"role\": \"CLIENT\"\n}"
+            },
+            "url": "{{baseUrl}}/users/{{userId}}"
+          }
+        },
+        {
+          "name": "ERROR - duplicate username (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"ana\",\n  \"password\": \"secret123\",\n  \"name\": \"Alt user\",\n  \"role\": \"CLIENT\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        },
+        {
+          "name": "ERROR - invalid data (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"role\": \"CLIENT\"\n}"
+            },
+            "url": "{{baseUrl}}/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Devices",
+      "item": [
+        {
+          "name": "Create device",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('deviceId', pm.response.json());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Smart meter\",\n  \"description\": \"Bucatarie\",\n  \"address\": \"Cluj-Napoca\",\n  \"maxConsumption\": 150\n}"
+            },
+            "url": "{{baseUrl}}/devices"
+          }
+        },
+        {
+          "name": "Get all devices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devices"
+          }
+        },
+        {
+          "name": "Get device by id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devices/{{deviceId}}"
+          }
+        },
+        {
+          "name": "Update device",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Smart meter\",\n  \"description\": \"Bucatarie\",\n  \"address\": \"Cluj-Napoca\",\n  \"maxConsumption\": 200\n}"
+            },
+            "url": "{{baseUrl}}/devices/{{deviceId}}"
+          }
+        },
+        {
+          "name": "ERROR - negative consumption (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bad device\",\n  \"maxConsumption\": -5\n}"
+            },
+            "url": "{{baseUrl}}/devices"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Device - User association",
+      "item": [
+        {
+          "name": "Assign device to user",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/user/{{userId}}"
+          }
+        },
+        {
+          "name": "Get devices of user (Client view)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devices/user/{{userId}}"
+          }
+        },
+        {
+          "name": "ERROR - assign to unknown user (404)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/user/00000000-0000-0000-0000-000000000000"
+          }
+        },
+        {
+          "name": "Unassign device",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/user"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Monitoring (run the simulator for {{deviceId}} first)",
+      "item": [
+        {
+          "name": "Devices known by monitoring (synced through RabbitMQ)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monitoring/devices"
+          }
+        },
+        {
+          "name": "Hourly consumption of a device for one day",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/monitoring/devices/{{deviceId}}/consumption?date={{day}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Delete (sync between microservices)",
+      "item": [
+        {
+          "name": "Re-assign device to user",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/devices/{{deviceId}}/user/{{userId}}"
+          }
+        },
+        {
+          "name": "Delete user",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Device after user delete (userId = null)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devices/{{deviceId}}"
+          }
+        },
+        {
+          "name": "Delete device",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/devices/{{deviceId}}"
+          }
+        },
+        {
+          "name": "ERROR - deleted device (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/devices/{{deviceId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

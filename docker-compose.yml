@@ -1,0 +1,200 @@
+services:
+
+  traefik:
+    image: traefik:v3.6
+    container_name: traefik
+    command:
+      - --api.insecure=true                       
+      - --providers.docker=true                   
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=ems-net
+      - --entrypoints.web.address=:80
+      - --accesslog=true
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - ems-net
+
+  # message broker (sincronizare + masuratori)
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ems
+      RABBITMQ_DEFAULT_PASS: ems
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    networks:
+      - ems-net
+
+  # user management
+  user-db:
+    image: postgres:16
+    container_name: user-db
+    environment:
+      POSTGRES_DB: user-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5433:5432"   
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d user-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ems-net
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    environment:
+      DB_IP: user-db
+      DB_PORT: 5432
+      DB_DBNAME: user-db
+      DB_USER: postgres
+      DB_PASSWORD: root
+      PORT: 8081
+      RABBIT_HOST: rabbitmq
+    depends_on:
+      user-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.users.rule=PathPrefix(`/api/users`)
+      - traefik.http.routers.users.entrypoints=web
+      - traefik.http.routers.users.middlewares=strip-api
+      - traefik.http.middlewares.strip-api.stripprefix.prefixes=/api
+      - traefik.http.services.users.loadbalancer.server.port=8081
+    networks:
+      - ems-net
+
+  # device management
+  device-db:
+    image: postgres:16
+    container_name: device-db
+    environment:
+      POSTGRES_DB: device-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5434:5432"
+    volumes:
+      - device-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d device-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ems-net
+
+  device-service:
+    build: ./device-service
+    container_name: device-service
+    environment:
+      DB_IP: device-db
+      DB_PORT: 5432
+      DB_DBNAME: device-db
+      DB_USER: postgres
+      DB_PASSWORD: root
+      PORT: 8082
+      RABBIT_HOST: rabbitmq
+    depends_on:
+      device-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.devices.rule=PathPrefix(`/api/devices`)
+      - traefik.http.routers.devices.entrypoints=web
+      - traefik.http.routers.devices.middlewares=strip-api-devices
+      - traefik.http.middlewares.strip-api-devices.stripprefix.prefixes=/api
+      - traefik.http.services.devices.loadbalancer.server.port=8082
+    networks:
+      - ems-net
+
+  # monitoring
+  monitoring-db:
+    image: postgres:16
+    container_name: monitoring-db
+    environment:
+      POSTGRES_DB: monitoring-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5435:5432"
+    volumes:
+      - monitoring-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d monitoring-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ems-net
+
+  monitoring-service:
+    build: ./monitoring-service
+    container_name: monitoring-service
+    environment:
+      DB_IP: monitoring-db
+      DB_PORT: 5432
+      DB_DBNAME: monitoring-db
+      DB_USER: postgres
+      DB_PASSWORD: root
+      PORT: 8083
+      RABBIT_HOST: rabbitmq
+    depends_on:
+      monitoring-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.monitoring.rule=PathPrefix(`/api/monitoring`)
+      - traefik.http.routers.monitoring.entrypoints=web
+      - traefik.http.routers.monitoring.middlewares=strip-api-monitoring
+      - traefik.http.middlewares.strip-api-monitoring.stripprefix.prefixes=/api
+      - traefik.http.services.monitoring.loadbalancer.server.port=8083
+    networks:
+      - ems-net
+
+  # frontend (React app served by nginx)
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    depends_on:
+      - user-service
+      - device-service
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.frontend.rule=PathPrefix(`/`)
+      - traefik.http.routers.frontend.entrypoints=web
+      - traefik.http.routers.frontend.priority=1
+      - traefik.http.services.frontend.loadbalancer.server.port=80
+    networks:
+      - ems-net
+
+networks:
+  ems-net:
+    name: ems-net
+
+volumes:
+  user-db-data:
+  device-db-data:
+  monitoring-db-data:

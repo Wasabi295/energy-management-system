@@ -1,0 +1,75 @@
+@startuml
+title Energy Management System - Deployment Diagram (Assignment 2)
+
+actor "Admin / Client" as user
+
+node "Client machine" as clientMachine {
+  artifact "Web Browser / Postman" as browser
+  artifact "Device Data Simulator\n(Java desktop app)" as sim
+}
+
+node "Docker Host" as host {
+  node "Docker network: ems-net" as net {
+
+    node "traefik container\n<<traefik:v3.6>>" as traefik {
+      component "Reverse Proxy / API Gateway\n:80  (dashboard :8080)" as proxy
+    }
+
+    node "frontend container\n<<nginx:1.27-alpine>>" as fec {
+      component "React Web Client\n(static files) :80" as fe
+    }
+
+    node "user-service container\n<<eclipse-temurin:17-jre>>" as usc {
+      component "User Microservice\nSpring Boot REST :8081" as us
+    }
+
+    node "device-service container\n<<eclipse-temurin:17-jre>>" as dsc {
+      component "Device Microservice\nSpring Boot REST :8082" as ds
+    }
+
+    node "monitoring-service container\n<<eclipse-temurin:17-jre>>" as msc {
+      component "Monitoring Microservice\nSpring Boot REST :8083" as ms
+    }
+
+    node "rabbitmq container\n<<rabbitmq:3.13-management>>" as rmq {
+      queue "device-measurements\n(Data Collection Broker)" as dataQueue
+      component "sync-exchange (topic)\n(Synchronization Broker)" as syncEx
+      queue "sync-queue-device-service" as syncDev
+      queue "sync-queue-monitoring" as syncMon
+    }
+
+    node "user-db container\n<<postgres:16>>" as udbc {
+      database "user-db" as udb
+    }
+
+    node "device-db container\n<<postgres:16>>" as ddbc {
+      database "device-db" as ddb
+    }
+
+    node "monitoring-db container\n<<postgres:16>>" as mdbc {
+      database "monitoring-db" as mdb
+    }
+  }
+}
+
+user --> browser
+browser --> proxy : HTTP :80
+proxy --> fe : / (all other paths)
+proxy --> us : /api/users/** (strip /api)
+proxy --> ds : /api/devices/** (strip /api)
+proxy --> ms : /api/monitoring/** (strip /api)
+
+sim --> dataQueue : AMQP :5672\nJSON measurement
+dataQueue --> ms : consume
+
+us --> syncEx : user.created / user.deleted
+ds --> syncEx : device.created / device.deleted
+syncEx --> syncDev : user.*
+syncEx --> syncMon : device.*
+syncDev --> ds : consume
+syncMon --> ms : consume
+
+us --> udb : JDBC :5432
+ds --> ddb : JDBC :5432
+ms --> mdb : JDBC :5432
+@enduml

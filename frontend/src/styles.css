@@ -1,0 +1,168 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #f3f5f8;
+  color: #1f2933;
+}
+
+h1 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+
+main {
+  padding: 20px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #1e3a5f;
+  color: white;
+}
+
+.who {
+  margin-right: 12px;
+}
+
+.badge {
+  font-size: 0.75rem;
+  background: #4c7cb6;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.card {
+  background: white;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.login {
+  display: flex;
+  justify-content: center;
+  padding-top: 15vh;
+}
+
+.login .card {
+  width: 320px;
+}
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+}
+
+input,
+select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 8px;
+  border: 1px solid #c5cdd6;
+  border-radius: 5px;
+  font: inherit;
+}
+
+td select {
+  margin: 0;
+  padding: 4px;
+}
+
+button {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 5px;
+  background: #2f6fb3;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #e4e9ef;
+  color: #1f2933;
+}
+
+button.danger {
+  background: #c0392b;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid #e4e9ef;
+}
+
+th {
+  color: #52606d;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tabs button {
+  background: #e4e9ef;
+  color: #1f2933;
+}
+
+.tabs button.active {
+  background: #2f6fb3;
+  color: white;
+}
+
+.error {
+  color: #c0392b;
+  background: #fdecea;
+  padding: 8px 10px;
+  border-radius: 5px;
+  font-size: 0.85rem;
+}
+
+td.id {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #52606d;
+}
